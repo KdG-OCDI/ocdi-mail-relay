@@ -2,7 +2,7 @@
 
 A small SMTP relay that sends mail through Microsoft Graph. Apps that only speak SMTP (Keycloak, most frameworks) hand their mail to the relay; the relay sends it as one fixed Microsoft 365 mailbox with `POST /users/{mailbox}/sendMail`. Apps never see a Microsoft secret, and the mailbox needs no SMTP AUTH.
 
-One static Go binary on a distroless image (about 16 MB), no state, no queue, no volume. Built for the OCDI platform of KdG, usable anywhere.
+Python ([aiosmtpd](https://github.com/aio-libs/aiosmtpd) and [httpx](https://www.python-httpx.org/)) on a distroless image, about 30 MB of memory, no state, no queue, no volume. Built for the OCDI platform of KdG, usable anywhere.
 
 ## How it works
 1. An app connects over SMTP and logs in with its own username and password (`AUTH PLAIN`).
@@ -28,7 +28,7 @@ Environment variables:
 | `CLIENT_SECRET` or `CLIENT_SECRET_FILE` | | client secret, or a file holding it |
 | `MAILBOX` | | the mailbox all mail goes out as |
 | `SMTP_USER_<NAME>` | | one per client app: password for SMTP user `<name>` (lowercase), at least 16 characters |
-| `ALLOWED_NETS` | any | comma-separated IPs or CIDRs that may connect |
+| `ALLOWED_NETS` | any | comma-separated IPs or CIDRs that may connect; other clients get `554` before the greeting. Loopback is always allowed (health check, only reachable inside the container) |
 | `LISTEN` | `:2525` | SMTP address |
 | `MAX_MESSAGE_BYTES` | `3000000` | largest message (Graph takes at most 4 MB of base64) |
 | `MAX_RECIPIENTS` | `50` | per message |
@@ -40,7 +40,7 @@ A secret that still reads `[[...]]` (an unset Komodo variable) makes the relay l
 - No TLS on the SMTP side: run it only on a private network and set `ALLOWED_NETS`. Passwords cross that network in plain text.
 - Every app gets its own SMTP user, so one app can be cut off without touching the others.
 - Only the configured mailbox can send; the relay never sends as anyone else.
-- Runs as a non-root user without a shell; the image has no package manager.
+- Runs as a non-root user without a shell; the image has no package manager. Two runtime dependencies, both pure Python.
 - Logs per message: user, number of recipients, size, result. No addresses, no content.
 
 ## Run
@@ -66,11 +66,14 @@ services:
 In the app: host and port of the relay, no encryption, authentication on, username `keycloak`, from address = `MAILBOX`.
 
 ## Develop
+Needs [uv](https://docs.astral.sh/uv/).
 ```bash
-docker run --rm -v "$PWD":/src -w /src golang:1.27-alpine go test ./...
+uv sync
+uv run pytest
+uv run ruff format . && uv run ruff check . && uv run mypy src tests
 docker build -t ocdi-mail-relay .
 ```
-CI tests every push (gofmt, vet, race tests, govulncheck) and publishes `ghcr.io/kdg-ocdi/ocdi-mail-relay` from `main` (`latest`, `sha-…`) and from `v*` tags.
+CI checks every push (Ruff, mypy strict, pytest, pip-audit) and publishes `ghcr.io/kdg-ocdi/ocdi-mail-relay` from `main` (`latest`, `sha-…`) and from `v*` tags.
 
 ## License
 MIT

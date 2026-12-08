@@ -1,6 +1,10 @@
 .git
 .github
-*.md
-*_test.go
+.venv
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+tests
 compose.yaml
 .env
