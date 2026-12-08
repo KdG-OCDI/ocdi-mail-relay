@@ -13,10 +13,10 @@ Python ([aiosmtpd](https://github.com/aio-libs/aiosmtpd) and [httpx](https://www
 There is no queue: the SMTP answer is the Graph answer, so nothing is lost silently when the relay restarts.
 
 ## Microsoft 365 setup
-- App registration with Microsoft Graph **`Mail.Send`** (Application), admin consent.
+- An app registration with a client secret. It needs **no** Graph API permission and no admin consent.
 - A mailbox to send from (a shared mailbox is fine).
-- Limit the app to that one mailbox: RBAC for Applications in Exchange Online (or an Application Access Policy). Without that, `Mail.Send` lets the app send as any user.
-- A client secret for the app.
+- The right to send, in Exchange Online: **RBAC for Applications**, role *Application Mail.Send* for the app's service principal, scoped to a mail-enabled security group that holds the sending mailbox(es). The app can then send only as members of that group; another sender later is one group membership.
+- Alternative: Graph `Mail.Send` (Application) with admin consent, plus an Application Access Policy. Without the policy the app can send as any user, so prefer RBAC for Applications.
 
 ## Configuration
 Environment variables:
