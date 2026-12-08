@@ -38,7 +38,7 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha,format=long,prefix=
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           target: prod
