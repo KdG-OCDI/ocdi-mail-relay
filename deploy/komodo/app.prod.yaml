@@ -2,7 +2,8 @@
 #
 # Production on the OCDI platform: Komodo stack "ocdi-mail-relay" on ocdi-docker-node-3 reads this file from git
 # (branch main). Its settings (server, project name "mail-relay", Environment, webhook) are in KdG-OCDI/komodo-docker
-# servers/ocdi-docker-node-3/mail-relay/stack.toml. .github/workflows/deploy.yml builds the image and redeploys.
+# servers/ocdi-docker-node-3/mail-relay/stack.toml. .github/workflows/image.yml builds the image; an OCDI admin
+# deploys by hand (Komodo → ocdi-mail-relay → Deploy). Changes here are security settings: review them.
 #
 # Every line of the stack Environment reaches the container through the .env Komodo writes:
 #   CLIENT_SECRET=[[OCDI_MAIL_RELAY_CLIENT_SECRET]]

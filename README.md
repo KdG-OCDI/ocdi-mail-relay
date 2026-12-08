@@ -44,7 +44,7 @@ A secret that still reads `[[...]]` (an unset Komodo variable) makes the relay l
 - Logs per message: user, number of recipients, size, result. No addresses, no content.
 
 ## Run
-Production on the OCDI platform: [`deploy/komodo/app.prod.yaml`](deploy/komodo/app.prod.yaml) (read-only, no capabilities, 64 MB, private IP only). Every push to `main` builds `ghcr.io/kdg-ocdi/ocdi-mail-relay:latest` (and `:<commit>`) and redeploys the Komodo stack ([deploy.yml](.github/workflows/deploy.yml)). Logs are JSON on stdout.
+Production on the OCDI platform: [`deploy/komodo/app.prod.yaml`](deploy/komodo/app.prod.yaml) (read-only, no capabilities, 64 MB, private IP only). Every push to `main` builds `ghcr.io/kdg-ocdi/ocdi-mail-relay:latest` (and `:<commit>`) ([image.yml](.github/workflows/image.yml)); an OCDI admin deploys it by hand in Komodo. Logs are JSON on stdout.
 
 In the app: host and port of the relay, no encryption, authentication on, its own username and password, from address = `MAILBOX`.
 
