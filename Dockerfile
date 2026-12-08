@@ -4,7 +4,7 @@
 # Build and runtime both use Python 3.13 (Debian 13); the dependencies are pure Python.
 FROM ghcr.io/astral-sh/uv:0.9 AS uv
 
-FROM python:3.13-slim-trixie AS dev
+FROM python:3.15-slim-trixie AS dev
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /src
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/venv
@@ -14,7 +14,7 @@ COPY src ./src
 RUN uv sync --locked
 CMD ["uv", "run", "--no-sync", "python", "-m", "ocdi_mail_relay"]
 
-FROM python:3.13-slim-trixie AS build
+FROM python:3.15-slim-trixie AS build
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /src
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
