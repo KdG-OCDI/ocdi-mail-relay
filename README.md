@@ -28,7 +28,7 @@ Environment variables:
 | `CLIENT_SECRET` or `CLIENT_SECRET_FILE` | | client secret, or a file holding it |
 | `MAILBOX` | | the mailbox all mail goes out as |
 | `SMTP_USER_<NAME>` | | one per client app: password for SMTP user `<name>` (lowercase), at least 16 characters |
-| `ALLOWED_NETS` | any | comma-separated IPs or CIDRs that may connect; other clients get `554` before the greeting. Loopback is always allowed (health check, only reachable inside the container) |
+| `ALLOWED_NETS` | any | comma-separated IPs or CIDRs that may connect; other clients get `554` before the greeting |
 | `LISTEN` | `:2525` | SMTP address |
 | `MAX_MESSAGE_BYTES` | `3000000` | largest message (Graph takes at most 4 MB of base64) |
 | `MAX_RECIPIENTS` | `50` | per message |

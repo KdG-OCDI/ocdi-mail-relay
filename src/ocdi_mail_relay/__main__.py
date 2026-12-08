@@ -77,7 +77,11 @@ async def serve() -> int:
 
 
 def healthcheck() -> int:
-    """Connect to the local SMTP port and expect the 220 greeting."""
+    """Connect to the local SMTP port and expect a greeting.
+
+    220, or 554 when ALLOWED_NETS leaves out loopback: either way the relay answers. Loopback gets no
+    exception in the allowlist, so a container on the host network cannot be used by local processes.
+    """
     try:
         _, port = split_listen(os.environ.get("LISTEN", "").strip() or ":2525")
         with socket.create_connection(("127.0.0.1", port), timeout=3) as conn:
@@ -86,7 +90,7 @@ def healthcheck() -> int:
     except (OSError, ConfigError) as e:
         print(e, file=sys.stderr)
         return 1
-    if not line.startswith("220"):
+    if not line.startswith(("220 ", "554 5.7.1")):
         print("no 220 greeting:", line.strip(), file=sys.stderr)
         return 1
     return 0

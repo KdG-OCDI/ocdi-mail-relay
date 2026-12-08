@@ -7,8 +7,9 @@ COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /src
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock README.md ./
-RUN uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt \
- && uv pip install --no-deps --target /app -r requirements.txt
+# Dependencies are installed only if their hashes match uv.lock.
+RUN uv export --frozen --no-dev --no-emit-project -o requirements.txt \
+ && uv pip install --require-hashes --no-deps --target /app -r requirements.txt
 COPY src ./src
 RUN uv pip install --no-deps --target /app .
 

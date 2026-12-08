@@ -172,7 +172,9 @@ class RelaySMTP(SMTP):
         peer = transport.get_extra_info("peername")
         ip = peer[0] if peer else ""
         if not self.event_handler.cfg.allowed(ip):
-            log.warning("connection refused", extra={"ip": ip})
+            # The health check connects over loopback every 30 s: keep that out of the warnings.
+            level = logging.DEBUG if ip in ("127.0.0.1", "::1") else logging.WARNING
+            log.log(level, "connection refused", extra={"ip": ip})
             self._refused = True
             if isinstance(transport, asyncio.WriteTransport):
                 transport.write(b"554 5.7.1 Client not allowed\r\n")

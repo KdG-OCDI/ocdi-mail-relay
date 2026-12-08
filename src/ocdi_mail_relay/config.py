@@ -43,8 +43,7 @@ class Config:
             return False
         if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
             addr = addr.ipv4_mapped
-        # Loopback is only reachable from inside the container: the health check uses it.
-        return addr.is_loopback or any(addr in net for net in self.allowed_nets)
+        return any(addr in net for net in self.allowed_nets)
 
 
 def _int(env: Mapping[str, str], key: str, default: int, minimum: int = 1) -> int:

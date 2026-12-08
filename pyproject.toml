@@ -1,6 +1,6 @@
 [project]
 name = "ocdi-mail-relay"
-version = "0.2.0"
+version = "0.2.1"
 description = "Small SMTP relay that sends mail through Microsoft Graph as one mailbox"
 readme = "README.md"
 license = "MIT"

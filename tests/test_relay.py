@@ -136,20 +136,16 @@ def test_refusals(
     assert relay.graph.messages == []
 
 
-def test_client_ip_not_allowed(start_relay: Callable[..., Relay]) -> None:
-    # Loopback is always allowed (health check), so test the rule on the config itself.
+def test_client_ip_not_allowed() -> None:
     cfg = replace(load_config(BASE_ENV), allowed_nets=[ipaddress.ip_network("192.168.0.0/24")])
     assert cfg.allowed("192.168.0.118")
     assert cfg.allowed("::ffff:192.168.0.118")
     assert not cfg.allowed("10.0.0.1")
-    assert cfg.allowed("127.0.0.1")
+    assert not cfg.allowed("127.0.0.1")
 
 
-def test_connection_refused_before_greeting(
-    start_relay: Callable[..., Relay], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    relay = start_relay()
-    monkeypatch.setattr(Config, "allowed", lambda self, ip: False)
+def test_connection_refused_before_greeting(start_relay: Callable[..., Relay]) -> None:
+    relay = start_relay(allowed_nets=[ipaddress.ip_network("192.168.0.0/24")])
     with pytest.raises(smtplib.SMTPConnectError) as e:
         smtplib.SMTP("127.0.0.1", relay.port, timeout=5)
     assert e.value.smtp_code == 554
