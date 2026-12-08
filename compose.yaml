@@ -1,0 +1,20 @@
+# Local development. Not used online (that's deploy/komodo/app.prod.yaml).
+#   cp .env.example .env     once, then fill in a test app's TENANT_ID, CLIENT_ID, CLIENT_SECRET and MAILBOX
+#   docker compose up        relay on localhost:2525
+# Code changes: docker compose restart relay. New dependency: docker compose up --build.
+# Send a test: uv run python -c 'import smtplib; ...' (see README.md, Develop).
+services:
+  relay:
+    build:
+      context: .
+      target: dev           # prod stage is what GitHub builds
+    ports:
+      - "127.0.0.1:2525:2525"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TENANT_ID: ${TENANT_ID:?copy .env.example to .env}
+      LISTEN: ":2525"
+    volumes:
+      - ./src:/src/src:ro

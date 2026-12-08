@@ -1,0 +1,34 @@
+# Komodo/Traefik specifics live only in deploy/komodo/; the root compose.yaml is local development with plain Docker.
+#
+# Production on the OCDI platform: Komodo stack "ocdi-mail-relay" on ocdi-docker-node-3 reads this file from git
+# (branch main). Its settings (server, project name "mail-relay", Environment, webhook) are in KdG-OCDI/komodo-docker
+# servers/ocdi-docker-node-3/mail-relay/stack.toml. .github/workflows/deploy.yml builds the image and redeploys.
+#
+# Every line of the stack Environment reaches the container through the .env Komodo writes:
+#   CLIENT_SECRET=[[OCDI_MAIL_RELAY_CLIENT_SECRET]]
+#   SMTP_USER_<APP>=[[OCDI_MAIL_RELAY_SMTP_<APP>]]      one per app that sends mail
+# A new app needs no change here.
+services:
+  relay:
+    image: ghcr.io/kdg-ocdi/ocdi-mail-relay:latest
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:                       # JSON on stdout; Alloy ships it to Loki (Grafana, compose_project="mail-relay")
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "192.168.0.252:8025:2525"  # node-3's private IP only, never public; no Traefik
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TENANT_ID: ed1fc57f-8a97-47e7-9de1-9302dfd786ae
+      CLIENT_ID: 4fa28ced-ee98-45cb-b425-d45ed5becc32   # Entra app ocdi-mail-relay
+      MAILBOX: research-noreply@kdg.be
+      # Our VMs, plus Docker networks: an app on node-3 itself reaches 192.168.0.252 from its container IP.
+      # Every app still needs its own SMTP password.
+      ALLOWED_NETS: 192.168.0.0/24, 172.16.0.0/12

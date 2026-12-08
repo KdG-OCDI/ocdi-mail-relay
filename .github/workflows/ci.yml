@@ -1,55 +1,27 @@
-name: CI
+# Checks on every pull request and push to main: style, types, tests, known vulnerabilities, image builds.
+name: ci
 
 on:
+  pull_request:
   push:
     branches: [main]
-    tags: ["v*"]
-  pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  relay:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
-      - run: uv run ruff format --check .
-      - run: uv run ruff check .
-      - run: uv run mypy src tests
+      - run: uv run ruff format --check .   # formatting (Ruff)
+      - run: uv run ruff check .            # lint (Ruff)
+      - run: uv run mypy src tests          # types (mypy strict)
       - run: uv run pytest -q
-      - run: uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt && uvx pip-audit --strict -r requirements.txt
-
-  image:
-    needs: test
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/kdg-ocdi/ocdi-mail-relay
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=sha
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: true
-          sbom: true
+      - name: Known vulnerabilities (pip-audit)
+        run: |
+          uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
+          uvx pip-audit --strict -r requirements.txt
+      - run: docker build --target prod -t relay .

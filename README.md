@@ -44,36 +44,25 @@ A secret that still reads `[[...]]` (an unset Komodo variable) makes the relay l
 - Logs per message: user, number of recipients, size, result. No addresses, no content.
 
 ## Run
-```yaml
-services:
-  relay:
-    image: ghcr.io/kdg-ocdi/ocdi-mail-relay:latest
-    restart: unless-stopped
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    mem_limit: 64m
-    ports: ["8025:2525"]
-    environment:
-      TENANT_ID: <tenant id>
-      CLIENT_ID: <client id>
-      CLIENT_SECRET: ${CLIENT_SECRET}
-      MAILBOX: noreply@example.com
-      SMTP_USER_KEYCLOAK: ${SMTP_PASS_KEYCLOAK}
-      ALLOWED_NETS: 192.168.0.118
-```
+Production on the OCDI platform: [`deploy/komodo/app.prod.yaml`](deploy/komodo/app.prod.yaml) (read-only, no capabilities, 64 MB, private IP only). Every push to `main` builds `ghcr.io/kdg-ocdi/ocdi-mail-relay:latest` (and `:<commit>`) and redeploys the Komodo stack ([deploy.yml](.github/workflows/deploy.yml)). Logs are JSON on stdout.
 
-In the app: host and port of the relay, no encryption, authentication on, username `keycloak`, from address = `MAILBOX`.
+In the app: host and port of the relay, no encryption, authentication on, its own username and password, from address = `MAILBOX`.
 
 ## Develop
-Needs [uv](https://docs.astral.sh/uv/).
+Needs Docker and [uv](https://docs.astral.sh/uv/).
 ```bash
-uv sync
-uv run pytest
+cp .env.example .env
+docker compose up                     # relay on localhost:2525, code from src/ (restart to reload)
+uv sync && uv run pytest              # tests with a fake Graph, no Microsoft account needed
 uv run ruff format . && uv run ruff check . && uv run mypy src tests
-docker build -t ocdi-mail-relay .
 ```
-CI checks every push (Ruff, mypy strict, pytest, pip-audit) and publishes `ghcr.io/kdg-ocdi/ocdi-mail-relay` from `main` (`latest`, `sha-…`) and from `v*` tags.
+Send a test mail to the local relay:
+```bash
+uv run python -c 'import smtplib; c = smtplib.SMTP("localhost", 2525); c.login("dev", "dev-password-not-secret"); c.sendmail("noreply@example.com", ["you@example.com"], "From: noreply@example.com\r\nTo: you@example.com\r\nSubject: test\r\n\r\nhello\r\n")'
+```
+With the placeholder values in `.env.example` the relay answers `554` (Entra refuses the token); fill in a test app to send for real.
+
+CI ([ci.yml](.github/workflows/ci.yml)) runs Ruff, mypy strict, pytest, pip-audit and an image build on every pull request and push.
 
 ## License
 MIT
