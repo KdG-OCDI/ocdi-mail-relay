@@ -32,7 +32,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       # :latest is what deploy/komodo/app.prod.yaml runs; :<commit> to go back to an older version.
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/kdg-ocdi/ocdi-mail-relay
           tags: |
